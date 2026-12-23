@@ -5,7 +5,7 @@
 //!   --uninstall [--silent]   the reverse
 use crate::{close_running, find, release_all};
 use hushwatt::autostart::{self, wide};
-use hushwatt::{i18n::Text, store, APP};
+use hushwatt::{i18n::Text, store, win, APP};
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 use std::{env, ffi::c_void, fs, io, process::Command, thread, time::Duration};
@@ -44,6 +44,14 @@ pub fn run(args: &[String], t: &Text) -> Option<i32> {
             }
         }),
         a if a == Some("--install") || named_setup && (a.is_none() || a == Some("--silent")) => {
+            // Checked before anything is copied: installed on an older Windows, the app would
+            // only show this message, and again at every sign-in.
+            if !win::supported() {
+                if !silent {
+                    tell(t.unsupported, MB_ICONINFORMATION);
+                }
+                return Some(2);
+            }
             if !silent && !ask(t.install) {
                 return Some(1);
             }
