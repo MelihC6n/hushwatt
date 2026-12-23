@@ -58,4 +58,4 @@ body:
     id: more
     attributes:
       label: Screenshot and other power tools
-      description: Drag in a picture of the HushWatt window if you can. Mention other power or fan apps, such as HP Power Manager.
+      description: Drag in a picture of the HushWatt window if you can. Mention other power or fan apps, such as HP Power Manager. After a crash, add the text of %LOCALAPPDATA%\HushWatt\crash.txt if it exists.

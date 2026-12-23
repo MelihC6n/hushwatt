@@ -21,7 +21,10 @@ impl Level {
             Level::Medium => 130,
             Level::High => 145,
         };
-        (base > 0).then(|| (base * pct / 100 + 50) / 100 * 100)
+        // The base clock alone misleads: 800 MHz on chips that reach 3.4 GHz, 4.2 GHz on
+        // desktop chips. The bounds are reasoned, not measured.
+        let base = (base > 0).then(|| base.clamp(1800, 2800))?;
+        Some((base * pct / 100 + 50) / 100 * 100)
     }
     fn key(self) -> &'static str {
         ["off", "low", "medium", "high"][self as usize]
@@ -61,8 +64,9 @@ impl Settings {
     pub fn load(system: Lang) -> Settings {
         Settings::parse(&fs::read_to_string(path()).unwrap_or_default(), system)
     }
-    pub fn save(&self) {
-        let _ = store::write_atomic(&path(), &self.text());
+    #[must_use]
+    pub fn save(&self) -> bool {
+        store::write_atomic(&path(), &self.text()).is_ok()
     }
 }
 
@@ -74,6 +78,9 @@ mod tests {
         let v: Vec<_> = Level::ALL.iter().map(|l| l.mhz(2611)).collect();
         assert_eq!(v, [None, Some(3000), Some(3400), Some(3800)]);
         assert_eq!(Level::Medium.mhz(0), None);
+        let all = |b| [Level::Low, Level::Medium, Level::High].map(|l| l.mhz(b).unwrap());
+        assert_eq!(all(800), [2100, 2300, 2600]);
+        assert_eq!(all(4200), [3200, 3600, 4100]);
     }
     #[test]
     fn settings_round_trip() {

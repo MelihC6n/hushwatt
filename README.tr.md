@@ -6,6 +6,8 @@ Windows 11 için küçük bir tepsi uygulaması. **Performans**, **Dengeli** ve 
 
 > Erken sürüm. Şimdilik tek dizüstünde denendi (HP ZBook Studio 15.6 G8, i9-11950H).
 
+![HushWatt penceresi: Dengeli seçili, notta enerji tasarrufunun açık olduğu yazıyor](site/app-tr.png)
+
 ## Neden
 
 HP dizüstümde tek bir şey istiyordum: güç modunu tek tıkla değiştirmek ve değiştiğini görmek. Denediğim HP araçları eskiydi ya da tepki vermiyordu. Windows 11 ise bu ayarı Ayarlar uygulamasının içinde tutuyor.
@@ -21,7 +23,7 @@ Uygulamayı iki bulgu biçimlendirdi:
 |---|---|---|
 | Performans | En iyi performans | yok |
 | Dengeli | Dengeli | yok |
-| Sessiz | En iyi güç verimliliği | temel hızın yaklaşık 1,3 katı (ayarlanabilir) |
+| Sessiz | En iyi güç verimliliği | temel hızın yaklaşık 1,3 katı, varsayılan ayarda 2,3–3,6 GHz (ayarlanabilir) |
 
 Prizde, bütün çekirdekler yüklüyken ölçüldü:
 
@@ -39,7 +41,7 @@ Fan sesi ve batarya kullanımı ölçülmedi.
 
 ## Kurulum
 
-`HushWatt-Setup.exe` dosyasını çalıştır. Yalnız senin hesabına kurulur, yönetici yetkisi istemez, Başlat menüsüne eklenir, Windows ile başlar (kapatabilirsin) ve kurulduğunu görmen için penceresini bir kez açar. Yeni sürümün kurulum dosyası ayarlarını koruyarak günceller. Kaldırmak için Ayarlar > Uygulamalar > Yüklü uygulamalar.
+[HushWatt-Setup.exe](https://github.com/MelihC6n/hushwatt/releases/latest) dosyasını indirip çalıştır. Yalnız senin hesabına kurulur, yönetici yetkisi istemez, Başlat menüsüne eklenir, Windows ile başlar (kapatabilirsin) ve kurulduğunu görmen için penceresini bir kez açar. Yeni sürümün kurulum dosyası ayarlarını koruyarak günceller. Kaldırmak için Ayarlar > Uygulamalar > Yüklü uygulamalar.
 
 Dosya henüz imzalı değil; Windows SmartScreen uyarı gösterebilir.
 
@@ -51,6 +53,8 @@ Hız sınırı, Windows ile başlatma, ekran göstergesi, kısayol ve dil pencer
 - Sessiz modda, etkin güç planının "en yüksek işlemci frekansı" değerini. Özgün değer önce `%LOCALAPPDATA%\HushWatt\restore.txt` dosyasına yazılır; Sessiz'den ayrılınca, uygulamadan çıkınca ya da oturumu kapatınca geri yüklenir.
 
 Uygulama zorla kapatıldıysa yeniden aç ya da `hushwatt.exe --restore` çalıştır.
+
+Hız sınırı Windows'a iletilen bir istektir ve tek Intel dizüstünde denendi; diğer işlemciler için aralık hesapla belirlendi. Program dizüstüler için yapıldı, masaüstünde Windows modlarının etkisi az olabilir.
 
 Yönetici yetkisi, sürücü, arka plan hizmeti ya da ağ erişimi gerekmez. Sınırlar, diğer araçlar ve derleme adımları için [İngilizce README](README.md)'ye bak.
 

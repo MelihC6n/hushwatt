@@ -58,7 +58,7 @@ for (const [lang, t] of Object.entries(langs)) {
 <div class="seg" role="radiogroup" aria-label="HushWatt">${t.modes.map((m, i) => `<button type="button" role="radio" aria-checked="${i === 2}" tabindex="${i === 2 ? 0 : -1}">${icons[i]}${esc(m)}</button>`).join("")}</div>
 ${[t.power, t.temp, t.speed].map((l, i) => `<div class="bar"><span>${esc(l)}</span><b>${show[2][i]}</b><i style="--w:${i ? data[2][i] : Math.round(data[2][0] / 51 * 100)}%"></i></div>`).join("")}
 <small>${esc(t.measured)}</small></div></div></section>
-<div class="in two"><section><h2>${esc(t.truthH)}</h2><p>${esc(t.truthP)}</p></section><section><h2>${esc(t.quietH)}</h2><p>${esc(t.quietP)}</p></section></div>
+<div class="in two show"><div><section><h2>${esc(t.truthH)}</h2><p>${esc(t.truthP)}</p></section><section><h2>${esc(t.quietH)}</h2><p>${esc(t.quietP)}</p></section></div><img class="shot" src="${up}app-${lang}.png" alt="${esc(t.shot)}" width="360" height="360" loading="lazy"></div>
 <div class="soft"><div class="in two"><section><h2>${esc(t.factsH)}</h2><ul>${t.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul></section><section><h2>${esc(t.limitsH)}</h2><ul>${t.limits.map(f => `<li>${esc(f)}</li>`).join("")}</ul></section></div></div>
 <section class="in two"><h2>${esc(t.guidesH)}</h2><ul class="guides">${guides.map(g => `<li><a href="${up}${guidePath(g, gl)}"${gl === lang ? "" : ' hreflang="en"'}>${esc(g[gl].title)}${t.inEnglish}</a></li>`).join("")}</ul></section>
 <script>{const D=${JSON.stringify({ d: data, s: show })},I=${JSON.stringify(icons)},$=i=>document.getElementById(i),b=[...document.querySelectorAll('.seg button')],r=[...document.querySelectorAll('.bar')],x=[...document.querySelectorAll('.stack>div')];
@@ -78,6 +78,6 @@ ${pages.map(p => `<url><loc>${base}${p.path}</loc>${p.alts.map(([l, q]) => `<xht
 `);
 writeFileSync(new URL("404.html", out), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Page not found - HushWatt</title><link rel="stylesheet" href="${base}${css}"><article class="in"><h1>Page not found</h1><p><a href="${base}">Go to the HushWatt home page</a></p></article></html>`);
 writeFileSync(new URL("icon.svg", out), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5.4" fill="#7443c0"/><g fill="#fff" transform="translate(4.8 4.8) scale(.6)"><path d="M12.6 3.5A9.4 9.4 0 1 0 20.5 14 8 8 0 0 1 12.6 3.5z"/></g></svg>`);
-for (const f of ["style.css", "og.png"]) cpSync(new URL(f, here), new URL(f, out));
+for (const f of ["style.css", "og.png", ...Object.keys(langs).map(l => `app-${l}.png`)]) cpSync(new URL(f, here), new URL(f, out));
 cpSync(new URL("../assets/icon.ico", here), new URL("favicon.ico", out));
 console.log(`${pages.length} pages for ${base}`);

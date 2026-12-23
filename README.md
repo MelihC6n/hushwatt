@@ -6,6 +6,8 @@ A small tray app for Windows 11 that switches between **Performance**, **Balance
 
 > Early version, tested on one laptop so far (HP ZBook Studio 15.6 G8, i9-11950H).
 
+![HushWatt window: Balanced is chosen, and a note says energy saver is on](site/app-en.png)
+
 ## Why
 
 I wanted one thing on an HP laptop: change the power mode in one click and see that it worked. The HP tools I tried were old or didn't respond, and Windows 11 keeps the setting inside the Settings app.
@@ -21,7 +23,7 @@ Two findings shaped the app:
 |---|---|---|
 | Performance | Best performance | none |
 | Balanced | Balanced | none |
-| Quiet | Best power efficiency | about 1.3 times the base clock (adjustable) |
+| Quiet | Best power efficiency | about 1.3 times the base clock, 2.3 to 3.6 GHz at the default setting (adjustable) |
 
 Measured plugged in, all cores loaded:
 
@@ -39,20 +41,21 @@ Fan noise and battery use haven't been measured.
 
 ## Install
 
-Run `HushWatt-Setup.exe`. It installs for your account only, without administrator rights, adds a Start menu entry, starts with Windows (you can turn that off) and opens its window once so you can see it worked. Running a newer setup file updates it and keeps your settings. Remove it under Settings > Apps > Installed apps.
+Download [HushWatt-Setup.exe](https://github.com/MelihC6n/hushwatt/releases/latest) and run it. It installs for your account only, without administrator rights, adds a Start menu entry, starts with Windows (you can turn that off) and opens its window once so you can see it worked. Running a newer setup file updates it and keeps your settings. Remove it under Settings > Apps > Installed apps.
 
 The file isn't code-signed yet, so Windows SmartScreen may show a warning.
 
-For scripts: `HushWatt-Setup.exe --silent` and `hushwatt.exe --uninstall --silent`. A silent first install doesn't turn on starting with Windows.
+For scripts: `HushWatt-Setup.exe --silent` and `hushwatt.exe --uninstall --silent`. A silent first install doesn't turn on starting with Windows. A silent update starts HushWatt again if it was running, except from an elevated prompt.
 
 ## Features
 
 - Window from the tray icon, right-click menu, and `Ctrl+Alt+Shift+P` to cycle modes
 - Settings behind the gear: Quiet speed limit, start with Windows, on-screen message, shortcut, language
 - On-screen message on every change, hidden during full-screen games and presentations
-- Follows changes made in Windows Settings
+- Follows changes made in Windows Settings and the Windows text size
+- Right-click menu with everything the window does, including the other power source, and a link to newer versions. HushWatt doesn't look for updates itself
 - English and Turkish. German, Spanish, Brazilian Portuguese and French need review by native speakers
-- No administrator rights, driver, background service, network access or polling. About 350 KB, 2.2 MB private memory, 0 ms CPU time in a 20-second idle test
+- No administrator rights, driver, background service, network access or polling. About 470 KB, 2.2 MB private memory, 0 ms CPU time in a 20-second idle test
 
 ## What it changes on your PC
 
@@ -71,6 +74,8 @@ powercfg /setactive SCHEME_CURRENT
 
 - Needs a Windows 11 version with separate power modes for AC and battery.
 - On processors with mixed core types, Quiet only sets the Windows mode for now. The menu says so.
+- The speed limit is a request to Windows. It was checked on one Intel laptop; the range for other processors is reasoned, not measured, and some systems may not follow it.
+- Made for laptops. On a desktop the Windows modes may make little difference; the Quiet speed limit is the part that acts. Windows on Arm is untested.
 - It doesn't control fans directly.
 - The speed limit belongs to the whole PC. Two signed-in users who both run HushWatt with different limits can restore the wrong value.
 - The window doesn't follow Windows contrast themes yet; the right-click menu does.
@@ -85,12 +90,13 @@ powercfg /setactive SCHEME_CURRENT
 ```
 cargo test
 cargo build --release
+powershell -ExecutionPolicy Bypass -File tests/smoke.ps1 -Exe target/release/hushwatt.exe
 copy target\release\hushwatt.exe HushWatt-Setup.exe
 ```
 
-The setup file is the same program under another name. Building needs the Windows SDK for the icon. To redraw the icon, run `cargo run --example icon -- <folder>` and `node tools/make-icon.mjs <folder>`. Set `HUSHWATT_APP=HushWattTest` while building to get a copy that doesn't touch an installed one.
+The setup file is the same program under another name. Building needs the Windows SDK for the icon. `smoke.ps1` installs, updates and removes the program; with HushWatt installed, use a separate copy (below) and add `-App HushWattTest`. To redraw the icon, run `cargo run --example icon -- <folder>` and `node tools/make-icon.mjs <folder>`. Set `HUSHWATT_APP=HushWattTest` while building to get a copy that doesn't touch an installed one.
 
-`hushwatt.exe --status | Out-String` in PowerShell prints the chosen modes and the speed limit. It doesn't read energy saver or the mode in effect; the window does. `--quit` closes a running copy.
+`hushwatt.exe --status | Out-String` in PowerShell prints the version, the chosen modes and the speed limit. If HushWatt stops on an internal error, it lifts the limit and leaves `crash.txt` in `%LOCALAPPDATA%\HushWatt`. `--quit` closes a running copy.
 
 ## Help and feedback
 

@@ -2,7 +2,8 @@
 use crate::canvas::*;
 use crate::engine::{Mode, Source};
 use crate::settings::{Level, Settings};
-use crate::status::Reading;
+use crate::i18n::Text;
+use crate::status::{Note, Reading};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hit {
@@ -29,6 +30,10 @@ pub struct Page {
     /// Processor base clock, 0 where the limit isn't available.
     pub base: u32,
     pub focus: Option<Hit>,
+    /// Held down with the mouse, not released yet.
+    pub pressed: Option<Hit>,
+    /// The last change to the settings couldn't be written.
+    pub unsaved: bool,
 }
 
 pub struct Look {
@@ -64,6 +69,19 @@ impl Look {
     }
 }
 
+/// The explanation, with the Win32 code of a failure so a bug report can name it.
+pub fn note_text(r: &Reading, t: &Text, n: Note) -> String {
+    let code = match n {
+        Note::Failed => r.mode_error,
+        Note::LimitFailed => r.limit_error,
+        _ => None,
+    };
+    match code {
+        Some(e) if e != u32::MAX => format!("{} ({e})", t.note(n)),
+        _ => t.note(n).into(),
+    }
+}
+
 /// "Plugged in · up to 3.4 GHz"
 pub fn subtitle(r: &Reading, s: &Settings) -> String {
     let t = s.lang.t();
@@ -77,17 +95,32 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
     const P: f32 = 18.0;
     let inner = W - 2.0 * P;
     let probe = Canvas::new(1, 1, 0);
-    let warning = r.note().map(|n| t.note(n));
-    let note = match (page.welcome, warning) {
-        (true, Some(n)) => Some(format!("{}\n{n}", t.welcome)),
-        (true, None) => Some(t.welcome.into()),
-        (false, n) => n.map(String::from),
-    };
-    let note = note.as_deref();
+    let warning = r.note().map(|n| note_text(r, t, n));
+    let mut lines: Vec<&str> = vec![];
+    if page.welcome {
+        lines.push(t.welcome);
+        if page.base > 0 {
+            lines.push(t.quiet_cost);
+        }
+    }
+    match &warning {
+        Some(w) => lines.push(w),
+        // Not a warning: nothing went wrong, but Quiet does less here than it promises.
+        None if r.active() == Some(Mode::Quiet) && page.base == 0 && s.level != Level::Off => lines.push(t.unlimited),
+        None => {}
+    }
+    let lines = lines.join("\n");
+    let note = (!lines.is_empty()).then_some(lines.as_str());
     let note_h = note.map_or(0.0, |n| probe.text(n, Rect::new(0.0, 0.0, (inner - 24.0) * k, 0.0), 13.0 * k, false, None, Align::Left, true).1 / k);
     let sources: &[Source] = if r.has_battery { &Source::ALL } else { &[Source::Ac] };
     let levels = page.base > 0;
-    let hint = if levels { t.limit_hint } else { t.no_limit_hybrid };
+    let hint = if page.unsaved {
+        t.unsaved
+    } else if levels {
+        t.limit_hint
+    } else {
+        t.no_limit_hybrid
+    };
     let hint_h = probe.text(hint, Rect::new(0.0, 0.0, inner * k, 0.0), 13.0 * k, false, None, Align::Left, true).1 / k;
     let h = if page.settings {
         P + 52.0 + 24.0 + if levels { 48.0 } else { 0.0 } + hint_h + 14.0 + 4.0 * 44.0 + 8.0
@@ -102,6 +135,9 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
             cv.rounded(a, rad * k, c.ink);
             cv.rounded(a.inset(2.0 * k), (rad - 2.0) * k, under);
         }
+        if page.pressed == Some(hit) {
+            cv.rounded(a.inset(2.0 * k), (rad - 2.0) * k, c.line);
+        }
     };
 
     let mut y = P;
@@ -114,6 +150,7 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
             (y - cy).abs() < 7.0 * k && d > 0.0 && d < 2.8 * k
         });
         cv.text(t.settings, z(P + 34.0, P - 4.0, inner - 34.0, 36.0), 20.0 * k, true, Some(c.ink), Align::Left, false);
+        cv.text(env!("CARGO_PKG_VERSION"), z(P + 34.0, P - 4.0, inner - 34.0, 36.0), 13.0 * k, false, Some(c.muted), Align::Right, false);
         hits.push((back, Hit::Gear));
         y += 52.0;
         cv.text(t.limit, z(P, y, inner, 20.0), 13.0 * k, true, Some(c.ink), Align::Left, false);
@@ -129,6 +166,9 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
                 }
                 ring(a, 8.0, Hit::Level(l), if on { c.selected } else { c.control });
                 let text = l.mhz(page.base).map_or(t.off.into(), |v| format!("{} GHz", t.ghz(v)));
+                if on {
+                    marker(&cv, a, k, c.mode(Some(Mode::Quiet)));
+                }
                 cv.text(&text, a.inset(k), 13.0 * k, on, Some(if on { c.mode(Some(Mode::Quiet)) } else { c.ink }), Align::Center, false);
                 hits.push((a, Hit::Level(l)));
             }
@@ -139,7 +179,7 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
         let rows = [
             (t.run, Hit::Autostart, Some(page.autostart)),
             (t.osd, Hit::Osd, Some(s.osd)),
-            (t.hotkey, Hit::Hotkey, Some(s.hotkey && page.hotkey_ok)),
+            (t.hotkey, Hit::Hotkey, Some(s.hotkey)),
             (t.lang, Hit::Lang, None),
         ];
         for (label, hit, state) in rows {
@@ -147,7 +187,12 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
             cv.fill(z(P, y, inner, 1.0), c.line, &|_, _| true);
             ring(row, 8.0, hit, c.bg);
             hits.push((row, hit));
-            settings_row(&cv, c, k, (P, y, inner), label, hit, state, t.name);
+            let value = match hit {
+                Hit::Hotkey if s.hotkey && !page.hotkey_ok => t.key_taken,
+                Hit::Hotkey => HOTKEY_TEXT,
+                _ => t.name,
+            };
+            settings_row(&cv, c, k, (P, y, inner), label, hit, state, value);
             y += 44.0;
         }
         return (cv, hits);
@@ -182,6 +227,9 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
             }
             ring(a, 8.0, Hit::Mode(src, m), if on { c.selected } else { c.control });
             let col = if on { c.mode(Some(m)) } else { c.ink };
+            if on {
+                marker(&cv, a, k, col);
+            }
             cv.symbol(Rect::new(a.x + a.w / 2.0 - 10.0 * k, a.y + 9.0 * k, 20.0 * k, 20.0 * k), Some(m), col);
             cv.text(t.modes[i], Rect::new(a.x + 2.0 * k, a.y + 34.0 * k, a.w - 4.0 * k, 20.0 * k), 13.0 * k, on, Some(col), Align::Center, false);
             hits.push((a, Hit::Mode(src, m)));
@@ -194,15 +242,15 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
 
 /// One line of the settings page: a switch, or the language when `state` is None.
 #[allow(clippy::too_many_arguments)]
-fn settings_row(cv: &Canvas, c: &Look, k: f32, (x0, y, w): (f32, f32, f32), label: &str, hit: Hit, state: Option<bool>, lang: &str) {
+fn settings_row(cv: &Canvas, c: &Look, k: f32, (x0, y, w): (f32, f32, f32), label: &str, hit: Hit, state: Option<bool>, value: &str) {
     let z = |x: f32, y: f32, w: f32, h: f32| Rect::new(x * k, y * k, w * k, h * k);
     let end = x0 + w;
     cv.text(label, z(x0, y, w - 56.0, 44.0), 14.0 * k, false, Some(c.ink), Align::Left, false);
     if hit == Hit::Hotkey {
-        cv.text(HOTKEY_TEXT, z(x0, y, w - 54.0, 44.0), 13.0 * k, false, Some(c.muted), Align::Right, false);
+        cv.text(value, z(x0, y, w - 54.0, 44.0), 13.0 * k, false, Some(c.muted), Align::Right, false);
     }
     let Some(on) = state else {
-        cv.text(lang, z(x0, y, w - 20.0, 44.0), 14.0 * k, false, Some(c.muted), Align::Right, false);
+        cv.text(value, z(x0, y, w - 20.0, 44.0), 14.0 * k, false, Some(c.muted), Align::Right, false);
         let (cx, cy) = ((end - 6.0) * k, (y + 23.0) * k);
         cv.fill(z(end - 14.0, y + 14.0, 16.0, 16.0), c.muted, &|x, y| {
             let d = (y - cy) + (x - cx).abs();
@@ -219,6 +267,11 @@ fn settings_row(cv: &Canvas, c: &Look, k: f32, (x0, y, w): (f32, f32, f32), labe
     cv.rounded(z(x, y + 15.0, 14.0, 14.0), 7.0 * k, if on { c.bg } else { c.muted });
 }
 
+/// A bar under the selected choice: the fill alone differs too little from its track.
+fn marker(cv: &Canvas, a: Rect, k: f32, color: Rgb) {
+    cv.rounded(Rect::new(a.x + a.w * 0.32, a.y + a.h - 4.5 * k, a.w * 0.36, 2.5 * k), 1.25 * k, color);
+}
+
 /// Eight teeth around a ring, in a 24-unit box.
 fn gear_shape(x: f32, y: f32) -> bool {
     let (dx, dy) = (x - 12.0, y - 12.0);
@@ -229,7 +282,7 @@ fn gear_shape(x: f32, y: f32) -> bool {
 
 pub fn osd(r: &Reading, s: &Settings, k: f32) -> Canvas {
     let (t, m) = (s.lang.t(), r.active());
-    let sub = r.note().map_or_else(|| subtitle(r, s), |n| t.note(n).into());
+    let sub = r.note().map_or_else(|| subtitle(r, s), |n| note_text(r, t, n));
     let title = t.mode(m);
     let probe = Canvas::new(1, 1, 0);
     let any = Rect::new(0.0, 0.0, 9999.0, 0.0);
@@ -271,7 +324,7 @@ mod tests {
                 for source in Source::ALL {
                     for (m, e) in [(Mode::Performance, EFF_MAX), (Mode::Balanced, EFF_BALANCED), (Mode::Quiet, EFF_BETTER_BATTERY)] {
                         let cap = if m == Mode::Quiet { want_cap.unwrap_or(0) } else { 0 };
-                        let r = Reading { source, has_battery: true, chosen: [Some(m); 2], effective: Some(e), energy_saver: false, plan_is_balanced: true, cap, want_cap, failed: false };
+                        let r = Reading { source, has_battery: true, chosen: [Some(m); 2], effective: Some(e), energy_saver: false, plan_is_balanced: true, cap, want_cap, mode_error: None, limit_error: None };
                         assert_eq!(r.note(), None);
                         let c = osd(&r, &s, 1.75);
                         sizes.push((c.w, c.h));

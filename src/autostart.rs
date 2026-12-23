@@ -51,6 +51,12 @@ pub fn enabled() -> bool {
     ours && read(APPROVED, NAME, RRF_RT_REG_BINARY).is_none_or(|b| b.first().is_none_or(|f| f & 1 == 0))
 }
 
+/// Removes every trace, including the switch Task Manager keeps.
+pub fn forget() {
+    set(false);
+    unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, wide(APPROVED).as_ptr(), wide(NAME).as_ptr()) };
+}
+
 pub fn set(on: bool) -> bool {
     let (run, approved, name) = (wide(RUN), wide(APPROVED), wide(NAME));
     unsafe {

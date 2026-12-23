@@ -1,0 +1,5 @@
+# +crt-static: runs on PCs without the Visual C++ runtime.
+# DEPENDENTLOADFLAG: Windows takes DLLs only from System32, never from the folder the setup
+# file was downloaded to.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/DEPENDENTLOADFLAG:0x800"]

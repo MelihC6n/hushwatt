@@ -33,7 +33,10 @@ pub struct Reading {
     /// Limit in force on the active source, 0 for none.
     pub cap: u32,
     pub want_cap: Option<u32>,
-    pub failed: bool,
+    /// Win32 code if Windows refused the last mode the user picked.
+    pub mode_error: Option<u32>,
+    /// Win32 code if the speed limit couldn't be changed, on either power source.
+    pub limit_error: Option<u32>,
 }
 
 impl Reading {
@@ -43,7 +46,7 @@ impl Reading {
 
     /// Why what runs may differ from what was chosen. None means they agree.
     pub fn note(&self) -> Option<Note> {
-        if self.failed {
+        if self.mode_error.is_some() {
             return Some(Note::Failed);
         }
         let matches = match (self.active(), self.effective) {
@@ -53,7 +56,8 @@ impl Reading {
             (Some(Mode::Quiet), Some(e)) => e == EFF_BETTER_BATTERY,
         };
         if !matches {
-            return Some(if self.energy_saver {
+            // Before 24H2 only the effective mode reports battery saver.
+            return Some(if self.energy_saver || self.effective == Some(EFF_SAVER) {
                 Note::EnergySaver
             } else if self.effective == Some(EFF_GAME) {
                 Note::GameMode
@@ -62,6 +66,9 @@ impl Reading {
             } else {
                 Note::Overridden
             });
+        }
+        if self.limit_error.is_some() {
+            return Some(Note::LimitFailed);
         }
         match self.want_cap {
             Some(w) if self.active() == Some(Mode::Quiet) && (self.cap == 0 || self.cap > w) => Some(Note::LimitFailed),
@@ -83,8 +90,19 @@ mod tests {
             plan_is_balanced: true,
             cap: 0,
             want_cap: Some(3400),
-            failed: false,
+            mode_error: None,
+            limit_error: None,
         }
+    }
+    #[test]
+    fn failures_name_the_part_that_failed() {
+        let ok = r(Mode::Balanced, EFF_BALANCED);
+        assert_eq!(Reading { mode_error: Some(5), limit_error: Some(5), ..ok }.note(), Some(Note::Failed));
+        assert_eq!(Reading { limit_error: Some(5), ..ok }.note(), Some(Note::LimitFailed));
+    }
+    #[test]
+    fn battery_saver_is_named_without_its_own_event() {
+        assert_eq!(r(Mode::Balanced, EFF_SAVER).note(), Some(Note::EnergySaver));
     }
     #[test]
     fn agreement_has_no_note() {

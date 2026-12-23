@@ -52,6 +52,12 @@ pub enum Source {
 
 impl Source {
     pub const ALL: [Source; 2] = [Source::Ac, Source::Dc];
+    pub fn other(self) -> Source {
+        match self {
+            Source::Ac => Source::Dc,
+            Source::Dc => Source::Ac,
+        }
+    }
 }
 
 /// What was in the power plan before the limit, and what we wrote instead.
@@ -78,12 +84,19 @@ pub trait Store {
     fn save(&mut self, b: &[Backup]) -> Result<(), Err>;
 }
 
-pub fn set_mode(p: &mut dyn Power, st: &mut dyn Store, s: Source, m: Mode, limit: Option<u32>) -> Result<(), Err> {
-    p.set_chosen(s, m.guid())?;
-    if p.chosen(s)? != m.guid() {
-        return Err(NOT_APPLIED);
+/// Which half of a mode change failed: the messages to the user differ.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Fail {
+    Mode(Err),
+    Limit(Err),
+}
+
+pub fn set_mode(p: &mut dyn Power, st: &mut dyn Store, s: Source, m: Mode, limit: Option<u32>) -> Result<(), Fail> {
+    p.set_chosen(s, m.guid()).map_err(Fail::Mode)?;
+    if p.chosen(s).map_err(Fail::Mode)? != m.guid() {
+        return Err(Fail::Mode(NOT_APPLIED));
     }
-    reconcile(p, st, limit)
+    reconcile(p, st, limit).map_err(Fail::Limit)
 }
 
 /// Makes the speed limit match the chosen modes. Writes nothing when it already does.
@@ -119,6 +132,11 @@ pub fn release_all(p: &mut dyn Power, st: &mut dyn Store) -> Result<(), Err> {
     first
 }
 
+/// True when every plan we ever limited already stores its original value.
+pub fn all_original(p: &dyn Power, st: &dyn Store) -> bool {
+    st.load().is_ok_and(|l| l.iter().all(|b| p.cap(b.scheme, b.source) == Ok(b.original)))
+}
+
 fn apply(p: &mut dyn Power, st: &mut dyn Store, list: &mut Vec<Backup>, scheme: Guid, s: Source, mhz: u32) -> Result<(), Err> {
     let mut now = p.cap(scheme, s)?;
     let known = list.iter().copied().find(|b| b.scheme == scheme && b.source == s);
@@ -144,7 +162,17 @@ fn apply(p: &mut dyn Power, st: &mut dyn Store, list: &mut Vec<Backup>, scheme: 
         *list = next;
     }
     if now != want {
-        p.set_cap(scheme, s, want)?;
+        if let Err(e) = p.set_cap(scheme, s, want) {
+            // Nothing was changed, so there is nothing to undo later either.
+            if now == original && p.cap(scheme, s) == Ok(original) {
+                let mut next = list.clone();
+                next.retain(|x| *x != b);
+                if st.save(&next).is_ok() {
+                    *list = next;
+                }
+            }
+            return Err(e);
+        }
         if p.cap(scheme, s)? != want {
             return Err(NOT_APPLIED);
         }
@@ -371,7 +399,7 @@ mod tests {
     #[test]
     fn no_write_without_saved_backup() {
         let (mut p, mut s) = (Fake::new(), Mem(vec![], true));
-        assert_eq!(set_mode(&mut p, &mut s, Source::Ac, Mode::Quiet, L), Err(5));
+        assert_eq!(set_mode(&mut p, &mut s, Source::Ac, Mode::Quiet, L), Err(Fail::Limit(5)));
         assert_eq!(p.at(Source::Ac), 0);
     }
 
@@ -385,10 +413,29 @@ mod tests {
     }
 
     #[test]
+    fn refused_limit_leaves_no_trace() {
+        // Set_cap reports an error with the old value back, as win.rs does when the plan
+        // can't be activated. Choosing another mode and uninstalling must still work.
+        let (mut p, mut s) = (Fake::new(), Mem::default());
+        p.fail_cap = Some(1260);
+        assert_eq!(set_mode(&mut p, &mut s, Source::Ac, Mode::Quiet, L), Err(Fail::Limit(1260)));
+        assert!(s.0.is_empty());
+        assert_eq!(set_mode(&mut p, &mut s, Source::Ac, Mode::Balanced, L), Ok(()));
+        assert!(all_original(&p, &s));
+    }
+
+    #[test]
+    fn all_original_sees_a_limit_in_force() {
+        let (mut p, mut s) = (Fake::new(), Mem::default());
+        set_mode(&mut p, &mut s, Source::Ac, Mode::Quiet, L).unwrap();
+        assert!(!all_original(&p, &s));
+    }
+
+    #[test]
     fn silently_ignored_mode_is_an_error() {
         let (mut p, mut s) = (Fake::new(), Mem::default());
         p.ignore_mode = true;
-        assert_eq!(set_mode(&mut p, &mut s, Source::Ac, Mode::Performance, L), Err(NOT_APPLIED));
+        assert_eq!(set_mode(&mut p, &mut s, Source::Ac, Mode::Performance, L), Err(Fail::Mode(NOT_APPLIED)));
     }
 
     #[test]
