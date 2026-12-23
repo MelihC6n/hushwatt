@@ -33,7 +33,9 @@ Prizde, bütün çekirdekler yüklüyken ölçüldü:
 | 3,4 GHz sınırı (Dengeli) | 24 W | 72 °C | %79 |
 | Sessiz (verimlilik ve 3,4 GHz, tek tur) | 27 W | 65 °C | %76 |
 
-Fan sesi, batarya kullanımı ve ekran kartı yükü ölçülmedi. Sınır ekran kartını etkilemez.
+Fan sesi ve batarya kullanımı ölçülmedi.
+
+**Ekran kartı yoğun çalışırken Sessiz mod işe yaramaz.** Aynı dizüstünde, prizde, yapay bir yük RTX A3000'i hem Dengeli'de hem Sessiz'de (3,0 GHz) 65 W sınırında ve yaklaşık 78 °C'de tuttu; kartın hızı da aynıydı. Oyunlarda kare hızı sınırı daha etkilidir.
 
 ## Kurulum
 

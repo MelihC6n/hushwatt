@@ -33,7 +33,9 @@ Measured plugged in, all cores loaded:
 | Limited to 3.4 GHz (Balanced) | 24 W | 72 °C | 79% |
 | Quiet (efficiency and 3.4 GHz, one run) | 27 W | 65 °C | 76% |
 
-Fan noise, battery use and graphics load haven't been measured. The limit doesn't affect the graphics card.
+Fan noise and battery use haven't been measured.
+
+**Quiet doesn't help while the graphics card is busy.** On the same laptop, plugged in, a synthetic load kept the RTX A3000 at its 65 W limit and at about 78 °C in both Balanced and Quiet (3.0 GHz), with the same graphics speed. For games, a frame rate limit is the better tool.
 
 ## Install
 

@@ -144,7 +144,8 @@ export const guides = [
 <h2>What does change heat: a speed limit</h2><p>Windows has a hidden "maximum processor frequency" setting in each power plan. These commands limit it to 3.4 GHz while plugged in. Use 0 instead of 3400 to remove the limit:</p>
 <pre><code>powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR 75b0ae3f-bce0-45a7-8c89-c9611c25e100 3400
 powercfg /setactive SCHEME_CURRENT</code></pre>
-<p>HushWatt does this for you in Quiet and restores the original value afterwards.</p>` },
+<p>HushWatt does this for you in Quiet and restores the original value afterwards.</p>
+<h2>If the graphics card is the hot part</h2><p>A processor limit won't cool a busy graphics card. We ran a synthetic graphics load on the same laptop (RTX A3000, plugged in), in Balanced and in Quiet at 3.0 GHz. The card used its full 65 W and settled at about 78 °C both times, at the same speed. In games, limit the frame rate in the game or in the NVIDIA app instead.</p>` },
     tr: { slug: "windows-11-guc-modu-ise-yaramiyor", title: "Windows 11 güç modu işe yaramıyor mu? Nedeni şu olabilir",
       desc: "En iyi güç verimliliği dizüstünü neden serinletmeyebilir, Windows 11'de güç modunu neler ezer ve işlemci hız sınırı neyi değiştirir.",
       body: `<p>Bunun arkasında iki ayrı sorun var: ya Windows seçtiğin modu uygulamıyor ya da uyguluyor ama mod beklediğinden az şey değiştiriyor.</p>
@@ -155,6 +156,7 @@ powercfg /setactive SCHEME_CURRENT</code></pre>
 <h2>Isıyı değiştiren ayar: hız sınırı</h2><p>Windows'un her güç planında gizli bir "en yüksek işlemci frekansı" ayarı var. Bu komutlar prizdeyken hızı 3,4 GHz ile sınırlar. Sınırı kaldırmak için 3400 yerine 0 yaz:</p>
 <pre><code>powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR 75b0ae3f-bce0-45a7-8c89-c9611c25e100 3400
 powercfg /setactive SCHEME_CURRENT</code></pre>
-<p>HushWatt bunu Sessiz modda senin yerine yapar ve sonra özgün değeri geri yükler.</p>` },
+<p>HushWatt bunu Sessiz modda senin yerine yapar ve sonra özgün değeri geri yükler.</p>
+<h2>Isınan ekran kartıysa</h2><p>İşlemci sınırı, yoğun çalışan ekran kartını serinletmez. Aynı dizüstünde (RTX A3000, prizde) yapay bir kart yükünü Dengeli'de ve 3,0 GHz'lik Sessiz'de çalıştırdık. Kart ikisinde de 65 W'ın tamamını kullandı, yaklaşık 78 °C'de kaldı ve aynı hızda çalıştı. Oyunlarda bunun yerine kare hızını oyunun ayarından ya da NVIDIA uygulamasından sınırla.</p>` },
   },
 ];
