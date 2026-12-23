@@ -233,9 +233,16 @@ pub fn osd(r: &Reading, s: &Settings, k: f32) -> Canvas {
     let title = t.mode(m);
     let probe = Canvas::new(1, 1, 0);
     let any = Rect::new(0.0, 0.0, 9999.0, 0.0);
-    let w1 = probe.text(title, any, 19.0 * k, true, None, Align::Left, false).0 / k;
-    let one = probe.text(&sub, any, 14.0 * k, false, None, Align::Left, false).0 / k;
-    let tw = w1.max(one.min(320.0)).max(90.0) + 2.0;
+    let line = |s: &str, size: f32, bold: bool| probe.text(s, any, size * k, bold, None, Align::Left, false).0 / k;
+    // As wide as the longest regular message in this language, so it keeps its size and
+    // place while the modes or the power source change. Only a warning can make it wider.
+    let mut tw = Mode::ALL.iter().map(|m| line(t.modes[*m as usize], 19.0, true)).fold(line(title, 19.0, true), f32::max);
+    for source in Source::ALL {
+        for cap in [0, r.want_cap.unwrap_or(0)] {
+            tw = tw.max(line(&subtitle(&Reading { source, cap, ..*r }, s), 14.0, false));
+        }
+    }
+    let tw = tw.max(line(&sub, 14.0, false).min(320.0)) + 2.0;
     let sh = probe.text(&sub, Rect::new(0.0, 0.0, tw * k, 0.0), 14.0 * k, false, None, Align::Left, true).1 / k;
     let (w, h) = (12.0 + 46.0 + 14.0 + tw + 22.0, 24.0 + (24.0 + sh).max(46.0));
     let cv = Canvas::new((w * k).round() as i32, (h * k).round() as i32, 0x1c1922);
@@ -244,7 +251,34 @@ pub fn osd(r: &Reading, s: &Settings, k: f32) -> Canvas {
     cv.rounded(z(12.0, ty, 46.0, 46.0), 12.0 * k, DARK.tile(m));
     cv.symbol(z(22.0, ty + 10.0, 26.0, 26.0), m, 0xffffff);
     let y = (h - 24.0 - sh) / 2.0;
-    cv.text(title, z(72.0, y - 1.0, tw, 24.0), 19.0 * k, true, Some(0xffffff), Align::Left, false);
+    cv.text(title, z(72.0, y - 4.0, tw, 30.0), 19.0 * k, true, Some(0xffffff), Align::Left, false);
     cv.text(&sub, z(72.0, y + 24.0, tw, sh + 2.0), 14.0 * k, false, Some(0xcfc8da), Align::Left, true);
     cv
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{i18n::Lang, settings::Level, status::*};
+
+    #[test]
+    fn message_keeps_its_size_in_every_mode() {
+        for lang in Lang::ALL {
+            for level in [Level::Off, Level::Medium] {
+                let s = Settings { lang, osd: true, hotkey: true, level };
+                let want_cap = level.mhz(2611);
+                let mut sizes = vec![];
+                for source in Source::ALL {
+                    for (m, e) in [(Mode::Performance, EFF_MAX), (Mode::Balanced, EFF_BALANCED), (Mode::Quiet, EFF_BETTER_BATTERY)] {
+                        let cap = if m == Mode::Quiet { want_cap.unwrap_or(0) } else { 0 };
+                        let r = Reading { source, has_battery: true, chosen: [Some(m); 2], effective: Some(e), energy_saver: false, plan_is_balanced: true, cap, want_cap, failed: false };
+                        assert_eq!(r.note(), None);
+                        let c = osd(&r, &s, 1.75);
+                        sizes.push((c.w, c.h));
+                    }
+                }
+                assert!(sizes.iter().all(|x| *x == sizes[0]), "{lang:?} {level:?}: {sizes:?}");
+            }
+        }
+    }
 }
