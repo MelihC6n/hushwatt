@@ -1,0 +1,61 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Turkish. / Türkçe de yazabilirsin.
+        If energy saver is on, Windows ignores the chosen mode. HushWatt shows a note about it; that isn't a bug.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: I picked Quiet on battery, but the window still shows Balanced.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Unplug the laptop
+        2. Click the tray icon and pick Quiet
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: HushWatt version
+      description: Settings > Apps > Installed apps > HushWatt
+      placeholder: 0.1.2
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win+R and run winver
+      placeholder: Windows 11 25H2, build 26200.1234
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Laptop or PC model, and processor
+      placeholder: HP ZBook Studio G8, i9-11950H
+    validations:
+      required: true
+  - type: dropdown
+    id: saver
+    attributes:
+      label: Is energy saver on in Windows?
+      description: Settings > System > Power & battery
+      options: ["No", "Yes", "Not sure"]
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshot and other power tools
+      description: Drag in a picture of the HushWatt window if you can. Mention other power or fan apps, such as HP Power Manager.

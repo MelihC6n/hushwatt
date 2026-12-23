@@ -1,0 +1,49 @@
+name: Device result
+description: Tell others how HushWatt works on your laptop
+title: "Device: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        HushWatt has been measured on one laptop only, so results from other models help, good or bad.
+        You can write in English or Turkish. / Türkçe de yazabilirsin.
+  - type: input
+    id: device
+    attributes:
+      label: Model and processor
+      placeholder: Lenovo ThinkPad T14 Gen 3, Ryzen 7 PRO 6850U
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Windows and HushWatt version
+      placeholder: Windows 11 25H2, HushWatt 0.1.2
+    validations:
+      required: true
+  - type: dropdown
+    id: modes
+    attributes:
+      label: Do the modes switch?
+      options: ["Yes, plugged in and on battery", "Only partly", "No"]
+    validations:
+      required: true
+  - type: dropdown
+    id: limit
+    attributes:
+      label: Is the Quiet speed limit available in the settings?
+      options: ["Yes", "No, it says not available on this processor", "Not sure"]
+    validations:
+      required: true
+  - type: dropdown
+    id: quiet
+    attributes:
+      label: Is the laptop quieter or cooler in Quiet under load?
+      options: ["Clearly", "A little", "No difference", "Not tested"]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Temperatures, fan noise, or anything unusual. Say how you measured it.

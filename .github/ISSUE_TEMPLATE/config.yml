@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/MelihC6n/hushwatt/discussions
+    about: Ask how something works or talk about an idea. / Soru ve fikirler için.
+  - name: Security problem
+    url: https://github.com/MelihC6n/hushwatt/security/policy
+    about: Please report these privately. / Güvenlik açıklarını lütfen herkese açık yazma.

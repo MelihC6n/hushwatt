@@ -52,6 +52,10 @@ Uygulama zorla kapatıldıysa yeniden aç ya da `hushwatt.exe --restore` çalı�
 
 Yönetici yetkisi, sürücü, arka plan hizmeti ya da ağ erişimi gerekmez. Sınırlar, diğer araçlar ve derleme adımları için [İngilizce README](README.md)'ye bak.
 
+## Yardım ve geri bildirim
+
+[Hata ya da cihaz sonucu bildir](https://github.com/MelihC6n/hushwatt/issues/new/choose) veya [Discussions](https://github.com/MelihC6n/hushwatt/discussions) bölümünde sor. Türkçe yazabilirsin.
+
 ## Lisans
 
 MIT. HP ile bağlantısı yoktur. HP ve ZBook adları yalnız deneme cihazını tanımlamak için geçer.

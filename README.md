@@ -88,7 +88,11 @@ copy target\release\hushwatt.exe HushWatt-Setup.exe
 
 The setup file is the same program under another name. Building needs the Windows SDK for the icon. To redraw the icon, run `cargo run --example icon -- <folder>` and `node tools/make-icon.mjs <folder>`. Set `HUSHWATT_APP=HushWattTest` while building to get a copy that doesn't touch an installed one.
 
-`hushwatt.exe --status` prints what Windows reports, `--quit` closes a running copy.
+`hushwatt.exe --status | Out-String` in PowerShell prints the chosen modes and the speed limit. It doesn't read energy saver or the mode in effect; the window does. `--quit` closes a running copy.
+
+## Help and feedback
+
+Report a [bug or a result from your device](https://github.com/MelihC6n/hushwatt/issues/new/choose), or ask in [Discussions](https://github.com/MelihC6n/hushwatt/discussions). See [CONTRIBUTING](CONTRIBUTING.md) for translations and code.
 
 ## License
 
