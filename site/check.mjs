@@ -14,7 +14,7 @@ for (const f of files) {
   if (desc.length > 180) bad.push(`${where}: description ${desc.length}`);
   if (h.match(/<h1/g)?.length !== 1) bad.push(`${where}: h1`);
   if (/undefined|\[object/.test(h)) bad.push(`${where}: undefined`);
-  for (const [, l] of h.matchAll(/(?:href|src)="(\.[^"#]*)"/g)) {
+  for (const [, l] of h.matchAll(/(?:href|src)="(\.[^"#?]*)[^"]*"/g)) {
     const p = join(dirname(f), l);
     if (!existsSync(p.endsWith("\\") || p.endsWith("/") || l.endsWith("/") ? join(p, "index.html") : p)) bad.push(`${where}: ${l}`);
   }
