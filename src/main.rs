@@ -72,6 +72,8 @@ struct State {
     hits: Vec<(Rect, Hit)>,
     /// The settings page is open instead of the modes.
     settings_open: bool,
+    /// Until the window is closed for the first time after an install.
+    welcome: bool,
     focus: Option<Hit>,
     icon: HICON,
 }
@@ -167,7 +169,8 @@ fn main() {
             MessageBoxW(null_mut(), wide(settings.lang.t().unsupported).as_ptr(), wide("HushWatt").as_ptr(), MB_ICONINFORMATION);
             return;
         }
-        run(settings);
+        let start = arg.first().map_or("", String::as_str);
+        run(settings, start != "--startup", start == "--welcome");
     }
 }
 
@@ -187,7 +190,7 @@ unsafe fn close_running(hwnd: HWND) -> bool {
     done
 }
 
-unsafe fn run(settings: Settings) {
+unsafe fn run(settings: Settings, show: bool, welcome: bool) {
     let inst = GetModuleHandleW(null());
     for (name, proc) in [(class(), main_proc as unsafe extern "system" fn(_, _, _, _) -> _), (osd_class(), osd_proc)] {
         let n = wide(&name);
@@ -214,7 +217,7 @@ unsafe fn run(settings: Settings) {
     }
     let reading = read(&settings, false, false);
     STATE.with(|s| {
-        *s.borrow_mut() = Some(State { settings, reading, autostart: autostart::enabled(), energy_saver: false, choose_failed: false, limit_failed: false, hotkey_ok: false, confirm: false, shown: None, hits: vec![], settings_open: false, focus: None, icon: null_mut() })
+        *s.borrow_mut() = Some(State { settings, reading, autostart: autostart::enabled(), energy_saver: false, choose_failed: false, limit_failed: false, hotkey_ok: false, confirm: false, shown: None, hits: vec![], settings_open: false, welcome, focus: None, icon: null_mut() })
     });
 
     for g in [GUID_ACDC_POWER_SOURCE, win::ENERGY_SAVER, GUID_ACTIVE_POWERSCHEME] {
@@ -225,6 +228,9 @@ unsafe fn run(settings: Settings) {
     apply_hotkey(hwnd);
     update_tray(hwnd, NIM_ADD);
     later(hwnd, 300);
+    if show {
+        open(hwnd);
+    }
 
     let mut m: MSG = std::mem::zeroed();
     while GetMessageW(&mut m, null_mut(), 0, 0) > 0 {
@@ -361,7 +367,7 @@ unsafe fn monitor(at: POINT) -> (RECT, f32) {
 fn paint_window(k: f32) -> Option<Canvas> {
     let is_dark = dark("AppsUseLightTheme");
     with(|s| {
-        let page = Page { settings: s.settings_open, autostart: s.autostart, hotkey_ok: s.hotkey_ok, base: win::base_mhz(), focus: s.focus };
+        let page = Page { settings: s.settings_open, welcome: s.welcome, autostart: s.autostart, hotkey_ok: s.hotkey_ok, base: win::base_mhz(), focus: s.focus };
         let (c, hits) = view::window(&s.reading, &s.settings, page, is_dark, k);
         s.hits = hits;
         c
@@ -674,6 +680,9 @@ unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         WM_ACTIVATE if wp & 0xffff == WA_INACTIVE as usize && IsWindowVisible(hwnd) != 0 => {
             HIDDEN_AT.set(GetTickCount64());
             ShowWindow(hwnd, SW_HIDE);
+        }
+        WM_SHOWWINDOW if wp == 0 => {
+            with(|s| s.welcome = false);
         }
         WM_SETTINGCHANGE => {
             update_tray(hwnd, NIM_MODIFY);

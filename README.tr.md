@@ -37,7 +37,7 @@ Fan sesi, batarya kullanımı ve ekran kartı yükü ölçülmedi. Sınır ekran
 
 ## Kurulum
 
-`HushWatt-Setup.exe` dosyasını çalıştır. Yalnız senin hesabına kurulur, yönetici yetkisi istemez, Başlat menüsüne eklenir ve Windows ile başlar (kapatabilirsin). Yeni sürümün kurulum dosyası ayarlarını koruyarak günceller. Kaldırmak için Ayarlar > Uygulamalar > Yüklü uygulamalar.
+`HushWatt-Setup.exe` dosyasını çalıştır. Yalnız senin hesabına kurulur, yönetici yetkisi istemez, Başlat menüsüne eklenir, Windows ile başlar (kapatabilirsin) ve kurulduğunu görmen için penceresini bir kez açar. Yeni sürümün kurulum dosyası ayarlarını koruyarak günceller. Kaldırmak için Ayarlar > Uygulamalar > Yüklü uygulamalar.
 
 Dosya henüz imzalı değil; Windows SmartScreen uyarı gösterebilir.
 

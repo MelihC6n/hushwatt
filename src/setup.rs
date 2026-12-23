@@ -120,7 +120,8 @@ fn install(me: &Path, silent: bool) -> io::Result<()> {
         autostart::register(&exe);
     }
     if !silent {
-        Command::new(&exe).spawn()?;
+        // Opens the window with a note, so it's clear that it worked and where the icon is.
+        Command::new(&exe).arg("--welcome").spawn()?;
     }
     Ok(())
 }

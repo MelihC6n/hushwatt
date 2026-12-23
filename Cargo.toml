@@ -1,6 +1,6 @@
 [package]
 name = "hushwatt"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 description = "Tray power mode switcher for Windows 11: Performance, Balanced and Quiet, separately for AC and battery"

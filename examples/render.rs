@@ -7,8 +7,8 @@ fn main() {
     let desk = Reading { has_battery: false, chosen: [Some(Mode::Performance), None], effective: Some(EFF_MAX), cap: 0, ..base };
     for (n, r, l, dark, k) in [("tr-dark", base, Lang::Tr, true, 1.0), ("tr-saver", saver, Lang::Tr, false, 1.0), ("de-saver", saver, Lang::De, true, 1.5), ("fr-desk", desk, Lang::Fr, false, 1.0), ("pt", saver, Lang::Pt, true, 1.0), ("es", base, Lang::Es, false, 1.25)] {
         let s = Settings { lang: l, osd: true, hotkey: true, level: Level::Medium };
-        std::fs::write(out.join(format!("win-{n}.bmp")), view::window(&r, &s, view::Page { base: 2611, ..Default::default() }, dark, k).0.bmp()).unwrap();
-        let page = view::Page { settings: true, autostart: true, hotkey_ok: true, base: if n == "pt" { 0 } else { 2611 }, focus: (n == "es").then_some(view::Hit::Osd) };
+        std::fs::write(out.join(format!("win-{n}.bmp")), view::window(&r, &s, view::Page { base: 2611, welcome: n != "es", ..Default::default() }, dark, k).0.bmp()).unwrap();
+        let page = view::Page { settings: true, welcome: false, autostart: true, hotkey_ok: true, base: if n == "pt" { 0 } else { 2611 }, focus: (n == "es").then_some(view::Hit::Osd) };
         std::fs::write(out.join(format!("set-{n}.bmp")), view::window(&r, &s, page, dark, k).0.bmp()).unwrap();
         std::fs::write(out.join(format!("osd-{n}.bmp")), view::osd(&r, &s, k).bmp()).unwrap();
     }

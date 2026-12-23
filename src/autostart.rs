@@ -29,7 +29,8 @@ fn command() -> Option<Vec<u16>> {
 }
 
 fn command_for(exe: &Path) -> Vec<u16> {
-    wide(&format!("\"{}\"", exe.display()))
+    // The argument keeps a start with Windows silent; any other start opens the window.
+    wide(&format!("\"{}\" --startup", exe.display()))
 }
 
 /// Whether any copy is registered, even one in another folder.

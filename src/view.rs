@@ -22,6 +22,8 @@ pub const HOTKEY_TEXT: &str = "Ctrl+Alt+Shift+P";
 #[derive(Clone, Copy, Default)]
 pub struct Page {
     pub settings: bool,
+    /// First window after an install.
+    pub welcome: bool,
     pub autostart: bool,
     pub hotkey_ok: bool,
     /// Processor base clock, 0 where the limit isn't available.
@@ -75,7 +77,13 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
     const P: f32 = 18.0;
     let inner = W - 2.0 * P;
     let probe = Canvas::new(1, 1, 0);
-    let note = r.note().map(|n| t.note(n));
+    let warning = r.note().map(|n| t.note(n));
+    let note = match (page.welcome, warning) {
+        (true, Some(n)) => Some(format!("{}\n{n}", t.welcome)),
+        (true, None) => Some(t.welcome.into()),
+        (false, n) => n.map(String::from),
+    };
+    let note = note.as_deref();
     let note_h = note.map_or(0.0, |n| probe.text(n, Rect::new(0.0, 0.0, (inner - 24.0) * k, 0.0), 13.0 * k, false, None, Align::Left, true).1 / k);
     let sources: &[Source] = if r.has_battery { &Source::ALL } else { &[Source::Ac] };
     let levels = page.base > 0;
@@ -154,7 +162,7 @@ pub fn window(r: &Reading, s: &Settings, page: Page, dark: bool, k: f32) -> (Can
     cv.text(&subtitle(r, s), z(P + 60.0, y + 26.0, inner - 60.0, 20.0), 13.0 * k, false, Some(c.muted), Align::Left, false);
     y += 60.0;
     if let Some(n) = note {
-        cv.rounded(z(P, y, inner, note_h + 20.0), 8.0 * k, c.note);
+        cv.rounded(z(P, y, inner, note_h + 20.0), 8.0 * k, if warning.is_some() { c.note } else { c.control });
         cv.text(n, z(P + 12.0, y + 10.0, inner - 24.0, note_h + 4.0), 13.0 * k, false, Some(c.ink), Align::Left, true);
         y += note_h + 34.0;
     }

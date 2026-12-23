@@ -37,7 +37,7 @@ Fan noise, battery use and graphics load haven't been measured. The limit doesn'
 
 ## Install
 
-Run `HushWatt-Setup.exe`. It installs for your account only, without administrator rights, adds a Start menu entry and starts with Windows (you can turn that off). Running a newer setup file updates it and keeps your settings. Remove it under Settings > Apps > Installed apps.
+Run `HushWatt-Setup.exe`. It installs for your account only, without administrator rights, adds a Start menu entry, starts with Windows (you can turn that off) and opens its window once so you can see it worked. Running a newer setup file updates it and keeps your settings. Remove it under Settings > Apps > Installed apps.
 
 The file isn't code-signed yet, so Windows SmartScreen may show a warning.
 
