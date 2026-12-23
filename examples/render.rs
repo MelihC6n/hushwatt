@@ -1,0 +1,15 @@
+//! Draws every state to BMP files, to review the look without touching power settings.
+use hushwatt::{engine::*, i18n::Lang, settings::*, status::*, view};
+fn main() {
+    let out = std::path::PathBuf::from(std::env::args().nth(1).expect("output folder"));
+    let base = Reading { source: Source::Ac, has_battery: true, chosen: [Some(Mode::Quiet), Some(Mode::Balanced)], effective: Some(EFF_BETTER_BATTERY), energy_saver: false, plan_is_balanced: true, cap: 3400, want_cap: Some(3400), failed: false };
+    let saver = Reading { chosen: [Some(Mode::Performance), Some(Mode::Quiet)], energy_saver: true, cap: 0, ..base };
+    let desk = Reading { has_battery: false, chosen: [Some(Mode::Performance), None], effective: Some(EFF_MAX), cap: 0, ..base };
+    for (n, r, l, dark, k) in [("tr-dark", base, Lang::Tr, true, 1.0), ("tr-saver", saver, Lang::Tr, false, 1.0), ("de-saver", saver, Lang::De, true, 1.5), ("fr-desk", desk, Lang::Fr, false, 1.0), ("pt", saver, Lang::Pt, true, 1.0), ("es", base, Lang::Es, false, 1.25)] {
+        let s = Settings { lang: l, osd: true, hotkey: true, level: Level::Medium };
+        std::fs::write(out.join(format!("win-{n}.bmp")), view::window(&r, &s, view::Page { base: 2611, ..Default::default() }, dark, k).0.bmp()).unwrap();
+        let page = view::Page { settings: true, autostart: true, hotkey_ok: true, base: if n == "pt" { 0 } else { 2611 }, focus: (n == "es").then_some(view::Hit::Osd) };
+        std::fs::write(out.join(format!("set-{n}.bmp")), view::window(&r, &s, page, dark, k).0.bmp()).unwrap();
+        std::fs::write(out.join(format!("osd-{n}.bmp")), view::osd(&r, &s, k).bmp()).unwrap();
+    }
+}

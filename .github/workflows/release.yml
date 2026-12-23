@@ -1,0 +1,26 @@
+# Push a tag such as v0.1.0 to build and publish the setup file.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches Cargo.toml
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: |
+          mkdir dist
+          cp target/release/hushwatt.exe dist/HushWatt-Setup.exe
+          cd dist && sha256sum HushWatt-Setup.exe > HushWatt-Setup.exe.sha256
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "HushWatt ${GITHUB_REF_NAME#v}"
